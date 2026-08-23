@@ -68,16 +68,8 @@
     </div>
 
     <div class="form-step">
-      <label class="step-label"><span class="step-num">4</span>Durata</label>
-      <div class="duration-options" id="durationOptions">
-        <div class="duration-option" data-duration="1">1 ora</div>
-        <div class="duration-option" data-duration="1.5">1,5 ore</div>
-        <div class="duration-option" data-duration="2">2 ore</div>
-      </div>
-    </div>
-
-    <div class="form-step">
-      <label class="step-label"><span class="step-num">5</span>Orario di inizio</label>
+      <label class="step-label"><span class="step-num">4</span>Orario e durata</label>
+      <p class="admin-card-sub" style="margin-bottom: 10px;">Clicca uno o più slot consecutivi: più ne selezioni, più lunga sarà la prenotazione (es. due slot = 1 ora).</p>
       <div class="slot-legend">
         <span><i class="dot free"></i> Libero</span>
         <span><i class="dot busy"></i> Occupato</span>
@@ -86,6 +78,7 @@
       <div class="slot-grid" id="slotGrid">
         <p class="slot-hint">Seleziona sport, campo e data per vedere gli orari disponibili</p>
       </div>
+      <div class="schedule-newbooking-summary" id="slotSelectionSummary">Clicca uno o più orari consecutivi per scegliere durata e inizio.</div>
     </div>
 
   </div>
@@ -134,9 +127,9 @@
       <tr><th>Sport</th><th>Campi disponibili</th><th>Prezzo / ora</th></tr>
     </thead>
     <tbody>
-      <tr><td>🎾 Tennis</td><td>4 campi</td><td>€18</td></tr>
-      <tr><td>🏓 Padel</td><td>2 campi</td><td>€24</td></tr>
-      <tr><td>⚽ Calcetto</td><td>2 campi</td><td>€40</td></tr>
+      <tr><td>🎾 Tennis</td><td>4 campi</td><td id="priceTennis">€18</td></tr>
+      <tr><td>🏓 Padel</td><td>2 campi</td><td id="pricePadel">€24</td></tr>
+      <tr><td>⚽ Calcetto</td><td>2 campi</td><td id="priceCalcetto">€40</td></tr>
     </tbody>
   </table>
 </div>

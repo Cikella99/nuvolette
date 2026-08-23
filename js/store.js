@@ -27,6 +27,41 @@ const HOURS_KEY = "nuvolette_hours";
 const HOURS_OVERRIDES_KEY = "nuvolette_hours_overrides";
 const BOOKINGS_KEY = "nuvolette_bookings";
 const HISTORY_KEY = "nuvolette_history";
+const PRICES_KEY = "nuvolette_prices";
+
+/* Prezzo orario per sport, modificabile dallo staff. SPORTS.pricePerHour resta
+   il valore di default: getPrices()/getSportPrice() lo sovrascrivono se lo
+   staff ha salvato un prezzo diverso. */
+function getPrices() {
+  const defaults = {};
+  Object.keys(SPORTS).forEach((key) => { defaults[key] = SPORTS[key].pricePerHour; });
+  const raw = localStorage.getItem(PRICES_KEY);
+  if (!raw) return defaults;
+  try {
+    return { ...defaults, ...JSON.parse(raw) };
+  } catch {
+    return defaults;
+  }
+}
+
+function savePrices(prices) {
+  localStorage.setItem(PRICES_KEY, JSON.stringify(prices));
+}
+
+function getSportPrice(sportKey) {
+  return getPrices()[sportKey];
+}
+
+/* Inietta i prezzi correnti negli elementi #priceTennis/#pricePadel/#priceCalcetto
+   se presenti nella pagina (usata sia da index.html che da booking.html). */
+function renderPricesIntoPage() {
+  const prices = getPrices();
+  const ids = { tennis: "priceTennis", padel: "pricePadel", calcetto: "priceCalcetto" };
+  Object.keys(ids).forEach((key) => {
+    const el = document.getElementById(ids[key]);
+    if (el) el.textContent = `€${prices[key]}`;
+  });
+}
 
 /* Formatta una Date in YYYY-MM-DD usando i componenti locali (non UTC).
    toISOString() converte in UTC e può far "retrocedere" di un giorno nei fusi

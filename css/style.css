@@ -408,6 +408,12 @@ section {
   font-size: 0.82rem;
 }
 
+.facility-price span.price-value {
+  font-weight: 700;
+  color: var(--color-green-dark);
+  font-size: 0.95rem;
+}
+
 /* Hours */
 .hours {
   background: var(--color-green-dark);
@@ -694,34 +700,6 @@ section {
 .form-field input:focus {
   outline: none;
   border-color: var(--color-green);
-}
-
-.duration-options {
-  display: flex;
-  gap: 10px;
-}
-
-.duration-option {
-  flex: 1;
-  border: 1.5px solid var(--color-border);
-  background: var(--color-bg);
-  border-radius: 10px;
-  padding: 10px;
-  text-align: center;
-  cursor: pointer;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-
-.duration-option:hover {
-  border-color: var(--color-green);
-}
-
-.duration-option.active {
-  border-color: var(--color-green);
-  background: var(--color-green-light);
-  color: var(--color-green-dark);
 }
 
 /* Summary panel */
@@ -1166,6 +1144,56 @@ section {
 .hours-divider {
   border-top: 1px dashed var(--color-border);
   margin: 28px 0 20px;
+}
+
+.price-editor {
+  display: flex;
+  flex-direction: column;
+}
+
+.price-editor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.price-editor-row:last-child {
+  border-bottom: none;
+}
+
+.price-editor-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--color-text);
+}
+
+.price-editor-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.price-editor-input-wrap span {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.price-editor-input-wrap input[type="number"] {
+  width: 80px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--color-border);
+  font-family: inherit;
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.price-editor-input-wrap input[type="number"]:focus {
+  outline: none;
+  border-color: var(--color-green);
 }
 
 .admin-subtitle {

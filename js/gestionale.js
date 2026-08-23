@@ -128,6 +128,40 @@ saveAdhocBtn.addEventListener("click", () => {
 
 loadAdhocFormFor(adhocDate.value);
 
+/* --- Prezzi --- */
+const pricesEditor = document.getElementById("pricesEditor");
+const savePricesBtn = document.getElementById("savePricesBtn");
+const pricesConfirmationBox = document.getElementById("pricesConfirmationBox");
+
+function renderPricesEditor() {
+  const prices = getPrices();
+  pricesEditor.innerHTML = Object.keys(SPORTS).map((key) => {
+    const sport = SPORTS[key];
+    return `
+      <div class="price-editor-row">
+        <span class="price-editor-label">${sport.emoji} ${sport.label}</span>
+        <div class="price-editor-input-wrap">
+          <span>€</span>
+          <input type="number" min="0" step="0.5" data-sport="${key}" value="${prices[key]}" />
+          <span>/ ora</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+savePricesBtn.addEventListener("click", () => {
+  const prices = {};
+  pricesEditor.querySelectorAll("input[type=number]").forEach((input) => {
+    prices[input.dataset.sport] = parseFloat(input.value) || 0;
+  });
+  savePrices(prices);
+  pricesConfirmationBox.classList.add("show");
+  setTimeout(() => pricesConfirmationBox.classList.remove("show"), 2500);
+});
+
+renderPricesEditor();
+
 function formatDateShort(dateStr) {
   const d = new Date(dateStr + "T00:00:00");
   return d.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -142,6 +176,7 @@ const NAV_ITEMS = [
   { key: "schedule", icon: "🗓️", label: "Prenotazioni attive", badge: () => getBookings().length },
   { key: "clients", icon: "🧾", label: "Storico clienti", badge: () => getClientStats().length },
   { key: "hours", icon: "🕒", label: "Orari di apertura", badge: null },
+  { key: "prices", icon: "💶", label: "Prezzi", badge: null },
 ];
 
 function renderNav() {

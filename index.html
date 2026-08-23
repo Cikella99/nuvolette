@@ -85,19 +85,19 @@
       <div class="facility-icon">🎾</div>
       <h3>Tennis</h3>
       <p>4 campi disponibili, terra battuta e sintetico, con illuminazione serale.</p>
-      <div class="facility-price">€18 <span>/ ora</span></div>
+      <div class="facility-price"><span id="priceTennis" class="price-value">€18</span> <span>/ ora</span></div>
     </div>
     <div class="facility-card orange">
       <div class="facility-icon">🏓</div>
       <h3>Padel</h3>
       <p>2 campi panoramici, superficie professionale, ideali per doppio.</p>
-      <div class="facility-price">€24 <span>/ ora</span></div>
+      <div class="facility-price"><span id="pricePadel" class="price-value">€24</span> <span>/ ora</span></div>
     </div>
     <div class="facility-card">
       <div class="facility-icon">⚽</div>
       <h3>Calcetto</h3>
       <p>2 campi a 5, erba sintetica di ultima generazione.</p>
-      <div class="facility-price">€40 <span>/ ora</span></div>
+      <div class="facility-price"><span id="priceCalcetto" class="price-value">€40</span> <span>/ ora</span></div>
     </div>
   </div>
 </section>
@@ -148,5 +148,7 @@
 </footer>
 
 <script src="js/script.js"></script>
+<script src="js/store.js"></script>
+<script>renderPricesIntoPage();</script>
 </body>
 </html>

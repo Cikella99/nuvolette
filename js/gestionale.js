@@ -561,13 +561,3 @@ renderAdhocList();
 renderNav();
 renderScheduleTable();
 renderClientsTable();
-
-/* --- Reset dati demo --- */
-document.getElementById("resetDemoBtn").addEventListener("click", () => {
-  const confirmed = window.confirm(
-    "Sicuro di voler cancellare tutti i dati salvati in questo browser (prenotazioni, storico clienti, orari personalizzati)? Non si può annullare."
-  );
-  if (!confirmed) return;
-  localStorage.clear();
-  location.reload();
-});

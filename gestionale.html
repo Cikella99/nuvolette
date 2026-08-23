@@ -39,7 +39,7 @@
   <div class="workspace-view" id="view-schedule">
     <div class="card">
       <h3 class="admin-card-title">🗓️ Prenotazioni attive</h3>
-      <p class="admin-card-sub">Tutti i campi e tutti gli orari di un giorno, in un colpo d'occhio. Clicca uno slot occupato per vedere chi ha prenotato e, se serve, cancellarlo.</p>
+      <p class="admin-card-sub">Tutti i campi e tutti gli orari di un giorno, in un colpo d'occhio. Clicca uno slot libero per creare una nuova prenotazione, o uno slot occupato per vedere chi ha prenotato e, se serve, modificarlo o cancellarlo.</p>
 
       <div class="schedule-date-row">
         <button class="day-nav-btn" id="prevDayBtn" aria-label="Giorno precedente">←</button>
@@ -58,63 +58,7 @@
         <table class="schedule-table" id="scheduleTable"></table>
       </div>
 
-      <div class="schedule-detail" id="scheduleDetail">Clicca su uno slot occupato per vedere i dettagli della prenotazione.</div>
-    </div>
-  </div>
-
-  <div class="workspace-view" id="view-add">
-    <div class="card">
-      <h3 class="admin-card-title">➕ Aggiungi una prenotazione</h3>
-      <p class="admin-card-sub">Usa questo form quando un socio prenota di persona o per telefono, così l'orario risulta subito occupato anche online.</p>
-
-      <div class="form-step">
-        <label class="step-label">Sport</label>
-        <div class="sport-options" id="adminSportOptions">
-          <div class="sport-option" data-sport="tennis"><span class="emoji">🎾</span>Tennis</div>
-          <div class="sport-option" data-sport="padel"><span class="emoji">🏓</span>Padel</div>
-          <div class="sport-option" data-sport="calcetto"><span class="emoji">⚽</span>Calcetto</div>
-        </div>
-      </div>
-
-      <div class="form-step">
-        <label class="step-label">Campo</label>
-        <div class="court-options" id="adminCourtOptions">
-          <p class="slot-hint">Seleziona prima uno sport</p>
-        </div>
-      </div>
-
-      <div class="form-field" style="max-width: 220px; margin-bottom: 18px;">
-        <label for="adminDate">Data</label>
-        <input type="date" id="adminDate" />
-      </div>
-
-      <div class="form-step">
-        <label class="step-label">Orario e durata</label>
-        <p class="admin-card-sub" style="margin-bottom: 10px;">Clicca uno o più slot consecutivi: più ne selezioni, più lunga sarà la prenotazione (es. due slot = 1 ora).</p>
-        <div class="slot-legend">
-          <span><i class="dot free"></i> Libero</span>
-          <span><i class="dot busy"></i> Occupato</span>
-          <span><i class="dot selected"></i> Selezionato</span>
-        </div>
-        <div class="slot-grid" id="adminSlotGrid">
-          <p class="slot-hint">Seleziona sport, campo e data</p>
-        </div>
-        <div class="admin-selection-summary" id="adminSelectionSummary">Clicca uno o più orari consecutivi per scegliere durata e inizio.</div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-field">
-          <label for="clientName">Nome cliente</label>
-          <input type="text" id="clientName" placeholder="Es. Marco Rossi" required />
-        </div>
-        <div class="form-field">
-          <label for="clientPhone">Telefono / contatto</label>
-          <input type="text" id="clientPhone" placeholder="Es. 333 1234567" required />
-        </div>
-      </div>
-
-      <button class="btn btn-primary btn-block" id="adminConfirmBtn" disabled style="margin-top: 16px;">Blocca orario</button>
-      <div class="confirmation-box" id="adminConfirmationBox"></div>
+      <div class="schedule-detail" id="scheduleDetail">Clicca uno slot libero per creare una nuova prenotazione, oppure uno slot occupato per vederne i dettagli.</div>
     </div>
   </div>
 

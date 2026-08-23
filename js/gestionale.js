@@ -1,206 +1,4 @@
-const adminState = {
-  sport: null,
-  court: null,
-  date: null,
-  selectedSlots: [], // slot orari contigui scelti cliccando la griglia, es. ["18:00", "18:30"]
-};
-
-const adminSportOptions = document.querySelectorAll("#adminSportOptions .sport-option");
-const adminCourtOptionsEl = document.getElementById("adminCourtOptions");
-const adminDate = document.getElementById("adminDate");
-const adminSlotGrid = document.getElementById("adminSlotGrid");
-const adminSelectionSummary = document.getElementById("adminSelectionSummary");
-const adminConfirmBtn = document.getElementById("adminConfirmBtn");
-const adminConfirmationBox = document.getElementById("adminConfirmationBox");
-const clientNameInput = document.getElementById("clientName");
-const clientPhoneInput = document.getElementById("clientPhone");
-
 const today = getTodayLocal();
-adminDate.min = today;
-adminState.date = today;
-adminDate.value = today;
-
-function populateAdminCourts(sportKey) {
-  const sport = SPORTS[sportKey];
-  adminCourtOptionsEl.innerHTML = "";
-  sport.courts.forEach((court) => {
-    const div = document.createElement("div");
-    div.className = "court-option";
-    div.dataset.court = court;
-    div.textContent = court;
-    div.addEventListener("click", () => selectAdminCourt(court, div));
-    adminCourtOptionsEl.appendChild(div);
-  });
-}
-
-function renderAdminSlotGrid() {
-  if (!adminState.sport || !adminState.court || !adminState.date) {
-    adminSlotGrid.innerHTML = '<p class="slot-hint">Seleziona sport, campo e data</p>';
-    return;
-  }
-  const slots = buildTimeSlots(adminState.date);
-  if (slots.length === 0) {
-    adminSlotGrid.innerHTML = '<p class="slot-hint">Il circolo è chiuso in questa data</p>';
-    return;
-  }
-  adminSlotGrid.innerHTML = "";
-  slots.forEach((slot) => {
-    const occupied = isSlotOccupied(adminState.sport, adminState.court, adminState.date, slot);
-    const btn = document.createElement("div");
-    btn.className = "slot-btn" + (occupied ? " busy" : "") + (adminState.selectedSlots.includes(slot) ? " selected" : "");
-    btn.textContent = slot;
-    btn.dataset.slot = slot;
-    if (!occupied) {
-      btn.addEventListener("click", () => toggleAdminSlot(slot));
-    }
-    adminSlotGrid.appendChild(btn);
-  });
-}
-
-function toggleAdminSlot(slot) {
-  const slots = adminState.selectedSlots;
-  const idx = slots.indexOf(slot);
-
-  if (idx !== -1) {
-    // già selezionato: si può togliere solo dai bordi della selezione
-    if (slot === slots[0] || slot === slots[slots.length - 1]) {
-      slots.splice(idx, 1);
-    } else {
-      adminState.selectedSlots = [slot];
-    }
-  } else if (slots.length === 0) {
-    slots.push(slot);
-  } else {
-    const slotM = timeToMinutes(slot);
-    const firstM = timeToMinutes(slots[0]);
-    const lastM = timeToMinutes(slots[slots.length - 1]);
-    if (slotM === lastM + 30) {
-      slots.push(slot);
-    } else if (slotM === firstM - 30) {
-      slots.unshift(slot);
-    } else {
-      // non contiguo alla selezione attuale: si riparte da qui
-      adminState.selectedSlots = [slot];
-    }
-  }
-
-  renderAdminSlotGrid();
-  updateAdminSelectionSummary();
-  updateAdminButton();
-}
-
-function updateAdminSelectionSummary() {
-  const slots = adminState.selectedSlots;
-  if (slots.length === 0) {
-    adminSelectionSummary.textContent = "Clicca uno o più orari consecutivi per scegliere durata e inizio.";
-    return;
-  }
-  const startM = timeToMinutes(slots[0]);
-  const endM = startM + slots.length * 30;
-  const durationHours = slots.length * 0.5;
-  const durationLabel = durationHours === 1 ? "1 ora" : `${String(durationHours).replace(".", ",")} ore`;
-  adminSelectionSummary.textContent = `Orario selezionato: ${minutesToTime(startM)} – ${minutesToTime(endM)} (${durationLabel})`;
-}
-
-function prefillAddForm(sport, court, dateStr, time) {
-  const sportEl = document.querySelector(`#adminSportOptions [data-sport="${sport}"]`);
-  if (sportEl) selectAdminSport(sport, sportEl);
-
-  adminDate.value = dateStr;
-  adminState.date = dateStr;
-
-  const courtEl = document.querySelector(`#adminCourtOptions [data-court="${court}"]`);
-  if (courtEl) selectAdminCourt(court, courtEl);
-
-  const slotBtn = [...adminSlotGrid.querySelectorAll(".slot-btn")].find((b) => b.dataset.slot === time);
-  if (slotBtn && !slotBtn.classList.contains("busy")) {
-    toggleAdminSlot(time);
-  }
-
-  clientNameInput.focus();
-}
-
-function selectAdminSport(sportKey, el) {
-  adminSportOptions.forEach((o) => o.classList.remove("active"));
-  el.classList.add("active");
-  adminState.sport = sportKey;
-  adminState.court = null;
-  adminState.selectedSlots = [];
-  populateAdminCourts(sportKey);
-  renderAdminSlotGrid();
-  updateAdminSelectionSummary();
-  updateAdminButton();
-}
-
-function selectAdminCourt(court, el) {
-  document.querySelectorAll("#adminCourtOptions .court-option").forEach((o) => o.classList.remove("active"));
-  el.classList.add("active");
-  adminState.court = court;
-  adminState.selectedSlots = [];
-  renderAdminSlotGrid();
-  updateAdminSelectionSummary();
-  updateAdminButton();
-}
-
-function updateAdminButton() {
-  const ready = adminState.sport && adminState.court && adminState.date && adminState.selectedSlots.length > 0
-    && clientNameInput.value.trim() && clientPhoneInput.value.trim();
-  adminConfirmBtn.disabled = !ready;
-  adminConfirmationBox.classList.remove("show");
-}
-
-clientNameInput.addEventListener("input", updateAdminButton);
-clientPhoneInput.addEventListener("input", updateAdminButton);
-
-adminSportOptions.forEach((el) => {
-  el.addEventListener("click", () => selectAdminSport(el.dataset.sport, el));
-});
-
-adminDate.addEventListener("change", () => {
-  adminState.date = adminDate.value;
-  adminState.selectedSlots = [];
-  renderAdminSlotGrid();
-  updateAdminSelectionSummary();
-  updateAdminButton();
-});
-
-adminConfirmBtn.addEventListener("click", () => {
-  const startTime = adminState.selectedSlots[0];
-  const duration = adminState.selectedSlots.length * 0.5;
-
-  const conflict = findConflict(adminState.sport, adminState.court, adminState.date, startTime, duration);
-  if (conflict) {
-    adminConfirmationBox.textContent = "⚠ Questo slot risulta già occupato, scegli un altro orario.";
-    adminConfirmationBox.classList.add("show", "error");
-    renderAdminSlotGrid();
-    return;
-  }
-
-  addBooking({
-    sport: adminState.sport,
-    court: adminState.court,
-    date: adminState.date,
-    time: startTime,
-    duration: duration,
-    source: "desk",
-    clientName: clientNameInput.value.trim(),
-    clientPhone: clientPhoneInput.value.trim(),
-  });
-
-  adminConfirmationBox.textContent = "✓ Orario bloccato con successo.";
-  adminConfirmationBox.classList.remove("error");
-  adminConfirmationBox.classList.add("show");
-
-  adminState.selectedSlots = [];
-  clientNameInput.value = "";
-  clientPhoneInput.value = "";
-  renderAdminSlotGrid();
-  updateAdminSelectionSummary();
-  updateAdminButton();
-  renderNav();
-  renderScheduleTable();
-  renderClientsTable();
-});
 
 /* --- Orari di apertura --- */
 const hoursEditor = document.getElementById("hoursEditor");
@@ -232,7 +30,7 @@ saveHoursBtn.addEventListener("click", () => {
   });
   saveHours(hours);
   hoursConfirmationBox.classList.add("show");
-  renderAdminSlotGrid();
+  clearScheduleSelection();
   renderScheduleTable();
   setTimeout(() => hoursConfirmationBox.classList.remove("show"), 2500);
 });
@@ -306,7 +104,8 @@ function renderAdhocList() {
     btn.addEventListener("click", () => {
       removeHoursOverride(btn.dataset.date);
       renderAdhocList();
-      renderAdminSlotGrid();
+      clearScheduleSelection();
+      renderScheduleTable();
     });
   });
 }
@@ -323,7 +122,7 @@ saveAdhocBtn.addEventListener("click", () => {
   adhocConfirmationBox.classList.add("show");
   setTimeout(() => adhocConfirmationBox.classList.remove("show"), 2500);
   renderAdhocList();
-  renderAdminSlotGrid();
+  clearScheduleSelection();
   renderScheduleTable();
 });
 
@@ -341,7 +140,6 @@ let activeView = null;
 
 const NAV_ITEMS = [
   { key: "schedule", icon: "🗓️", label: "Prenotazioni attive", badge: () => getBookings().length },
-  { key: "add", icon: "➕", label: "Aggiungi prenotazione", badge: null },
   { key: "clients", icon: "🧾", label: "Storico clienti", badge: () => getClientStats().length },
   { key: "hours", icon: "🕒", label: "Orari di apertura", badge: null },
 ];
@@ -371,7 +169,7 @@ function selectView(viewKey) {
   renderNav();
 }
 
-/* --- Disponibilità giornaliera --- */
+/* --- Disponibilità giornaliera + creazione prenotazione inline --- */
 const scheduleDate = document.getElementById("scheduleDate");
 const scheduleTable = document.getElementById("scheduleTable");
 const scheduleDetail = document.getElementById("scheduleDetail");
@@ -380,11 +178,26 @@ const nextDayBtn = document.getElementById("nextDayBtn");
 
 scheduleDate.value = today;
 
+let selectedBookingId = null;
+const scheduleSelection = { sport: null, court: null, selectedSlots: [] };
+
+function clearScheduleSelection() {
+  scheduleSelection.sport = null;
+  scheduleSelection.court = null;
+  scheduleSelection.selectedSlots = [];
+}
+
+function resetScheduleDetailPlaceholder() {
+  scheduleDetail.textContent = "Clicca uno slot libero per creare una nuova prenotazione, oppure uno slot occupato per vederne i dettagli.";
+}
+
 function shiftScheduleDate(deltaDays) {
   const current = new Date(scheduleDate.value + "T00:00:00");
   current.setDate(current.getDate() + deltaDays);
   scheduleDate.value = dateToLocalISO(current);
-  scheduleDetail.textContent = "Clicca su uno slot occupato per vedere i dettagli della prenotazione.";
+  selectedBookingId = null;
+  clearScheduleSelection();
+  resetScheduleDetailPlaceholder();
   renderScheduleTable();
 }
 
@@ -422,9 +235,11 @@ function renderScheduleTable() {
         if (isStart && isEnd) groupClass = "group-solo";
         else if (isStart) groupClass = "group-start";
         else if (isEnd) groupClass = "group-end";
-        body += `<td class="schedule-cell busy ${groupClass}" data-id="${booking.id}" data-sport="${sport}" data-court="${court}" data-slot="${slot}"></td>`;
+        const isSelected = booking.id === selectedBookingId ? " selected" : "";
+        body += `<td class="schedule-cell busy ${groupClass}${isSelected}" data-id="${booking.id}" data-sport="${sport}" data-court="${court}" data-slot="${slot}"></td>`;
       } else {
-        body += `<td class="schedule-cell free" data-sport="${sport}" data-court="${court}" data-slot="${slot}"></td>`;
+        const isPending = scheduleSelection.sport === sport && scheduleSelection.court === court && scheduleSelection.selectedSlots.includes(slot);
+        body += `<td class="schedule-cell free${isPending ? " pending" : ""}" data-sport="${sport}" data-court="${court}" data-slot="${slot}"></td>`;
       }
     });
     body += "</tr>";
@@ -435,18 +250,137 @@ function renderScheduleTable() {
 
   scheduleTable.querySelectorAll(".schedule-cell.busy").forEach((cell) => {
     cell.addEventListener("click", () => {
-      scheduleTable.querySelectorAll(".schedule-cell.selected").forEach((c) => c.classList.remove("selected"));
-      cell.classList.add("selected");
-      showScheduleDetail(cell.dataset.id);
+      clearScheduleSelection();
+      selectedBookingId = cell.dataset.id;
+      renderScheduleTable();
+      showScheduleDetail(selectedBookingId);
     });
   });
 
   scheduleTable.querySelectorAll(".schedule-cell.free").forEach((cell) => {
     cell.addEventListener("click", () => {
+      selectedBookingId = null;
       const { sport, court, slot } = cell.dataset;
-      selectView("add");
-      prefillAddForm(sport, court, dateStr, slot);
+      toggleScheduleSelection(sport, court, slot);
     });
+  });
+}
+
+function toggleScheduleSelection(sport, court, slot) {
+  if (scheduleSelection.sport !== sport || scheduleSelection.court !== court) {
+    scheduleSelection.sport = sport;
+    scheduleSelection.court = court;
+    scheduleSelection.selectedSlots = [slot];
+  } else {
+    const slots = scheduleSelection.selectedSlots;
+    const idx = slots.indexOf(slot);
+
+    if (idx !== -1) {
+      if (slot === slots[0] || slot === slots[slots.length - 1]) {
+        slots.splice(idx, 1);
+        if (slots.length === 0) {
+          scheduleSelection.sport = null;
+          scheduleSelection.court = null;
+        }
+      } else {
+        scheduleSelection.selectedSlots = [slot];
+      }
+    } else if (slots.length === 0) {
+      slots.push(slot);
+    } else {
+      const slotM = timeToMinutes(slot);
+      const firstM = timeToMinutes(slots[0]);
+      const lastM = timeToMinutes(slots[slots.length - 1]);
+      if (slotM === lastM + 30) {
+        slots.push(slot);
+      } else if (slotM === firstM - 30) {
+        slots.unshift(slot);
+      } else {
+        scheduleSelection.selectedSlots = [slot];
+      }
+    }
+  }
+
+  renderScheduleTable();
+  renderNewBookingPanel();
+}
+
+function renderNewBookingPanel() {
+  const { sport, court, selectedSlots } = scheduleSelection;
+
+  if (!sport || selectedSlots.length === 0) {
+    resetScheduleDetailPlaceholder();
+    return;
+  }
+
+  const sportInfo = SPORTS[sport];
+  const startM = timeToMinutes(selectedSlots[0]);
+  const endM = startM + selectedSlots.length * 30;
+  const duration = selectedSlots.length * 0.5;
+  const durationLabel = duration === 1 ? "1 ora" : `${String(duration).replace(".", ",")} ore`;
+
+  scheduleDetail.innerHTML = `
+    <div class="schedule-newbooking">
+      <div class="schedule-newbooking-summary">
+        <strong>${sportInfo.emoji} ${sportInfo.label} – ${court}</strong>
+        · ${minutesToTime(startM)} – ${minutesToTime(endM)} (${durationLabel})
+      </div>
+      <p class="admin-card-sub" style="margin: 8px 0 12px;">Clicca altri slot liberi consecutivi per allungare la prenotazione.</p>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="newBookingName">Nome cliente</label>
+          <input type="text" id="newBookingName" placeholder="Es. Marco Rossi" required />
+        </div>
+        <div class="form-field">
+          <label for="newBookingPhone">Telefono / contatto</label>
+          <input type="text" id="newBookingPhone" placeholder="Es. 333 1234567" required />
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block" id="newBookingConfirmBtn" disabled style="margin-top: 8px;">Blocca orario</button>
+      <div class="confirmation-box" id="newBookingErrorBox"></div>
+    </div>
+  `;
+
+  const nameInput = document.getElementById("newBookingName");
+  const phoneInput = document.getElementById("newBookingPhone");
+  const confirmBtn = document.getElementById("newBookingConfirmBtn");
+
+  function updateReady() {
+    confirmBtn.disabled = !(nameInput.value.trim() && phoneInput.value.trim());
+  }
+  nameInput.addEventListener("input", updateReady);
+  phoneInput.addEventListener("input", updateReady);
+
+  confirmBtn.addEventListener("click", () => {
+    const startTime = scheduleSelection.selectedSlots[0];
+    const dur = scheduleSelection.selectedSlots.length * 0.5;
+
+    const conflict = findConflict(scheduleSelection.sport, scheduleSelection.court, scheduleDate.value, startTime, dur);
+    if (conflict) {
+      const errorBox = document.getElementById("newBookingErrorBox");
+      errorBox.textContent = "⚠ Questo slot è appena stato occupato, scegli un altro orario.";
+      errorBox.classList.add("show", "error");
+      clearScheduleSelection();
+      renderScheduleTable();
+      return;
+    }
+
+    addBooking({
+      sport: scheduleSelection.sport,
+      court: scheduleSelection.court,
+      date: scheduleDate.value,
+      time: startTime,
+      duration: dur,
+      source: "desk",
+      clientName: nameInput.value.trim(),
+      clientPhone: phoneInput.value.trim(),
+    });
+
+    clearScheduleSelection();
+    renderScheduleTable();
+    renderNav();
+    renderClientsTable();
+    scheduleDetail.innerHTML = '<div class="confirmation-box show">✓ Prenotazione aggiunta con successo.</div>';
   });
 }
 
@@ -481,6 +415,7 @@ function showScheduleDetail(bookingId) {
 
   document.getElementById("scheduleCancelBtn").addEventListener("click", () => {
     deleteBooking(bookingId);
+    selectedBookingId = null;
     scheduleDetail.textContent = "✓ Prenotazione cancellata. Lo slot è di nuovo libero.";
     renderScheduleTable();
     renderNav();
@@ -556,16 +491,18 @@ function showEditForm(bookingId) {
       clientPhone: newPhone,
     });
 
+    selectedBookingId = booking.id;
     renderScheduleTable();
     renderNav();
     renderClientsTable();
-    scheduleTable.querySelectorAll(`.schedule-cell[data-id="${booking.id}"]`).forEach((c) => c.classList.add("selected"));
     showScheduleDetail(booking.id);
   });
 }
 
 scheduleDate.addEventListener("change", () => {
-  scheduleDetail.textContent = "Clicca su uno slot occupato per vedere i dettagli della prenotazione.";
+  selectedBookingId = null;
+  clearScheduleSelection();
+  resetScheduleDetailPlaceholder();
   renderScheduleTable();
 });
 

@@ -2,15 +2,14 @@ const adminState = {
   sport: null,
   court: null,
   date: null,
-  time: null,
-  duration: 1,
+  selectedSlots: [], // slot orari contigui scelti cliccando la griglia, es. ["18:00", "18:30"]
 };
 
 const adminSportOptions = document.querySelectorAll("#adminSportOptions .sport-option");
 const adminCourtOptionsEl = document.getElementById("adminCourtOptions");
 const adminDate = document.getElementById("adminDate");
-const adminDuration = document.getElementById("adminDuration");
 const adminSlotGrid = document.getElementById("adminSlotGrid");
+const adminSelectionSummary = document.getElementById("adminSelectionSummary");
 const adminConfirmBtn = document.getElementById("adminConfirmBtn");
 const adminConfirmationBox = document.getElementById("adminConfirmationBox");
 const clientNameInput = document.getElementById("clientName");
@@ -48,14 +47,59 @@ function renderAdminSlotGrid() {
   slots.forEach((slot) => {
     const occupied = isSlotOccupied(adminState.sport, adminState.court, adminState.date, slot);
     const btn = document.createElement("div");
-    btn.className = "slot-btn" + (occupied ? " busy" : "") + (adminState.time === slot ? " selected" : "");
+    btn.className = "slot-btn" + (occupied ? " busy" : "") + (adminState.selectedSlots.includes(slot) ? " selected" : "");
     btn.textContent = slot;
     btn.dataset.slot = slot;
     if (!occupied) {
-      btn.addEventListener("click", () => selectAdminTime(slot, btn));
+      btn.addEventListener("click", () => toggleAdminSlot(slot));
     }
     adminSlotGrid.appendChild(btn);
   });
+}
+
+function toggleAdminSlot(slot) {
+  const slots = adminState.selectedSlots;
+  const idx = slots.indexOf(slot);
+
+  if (idx !== -1) {
+    // già selezionato: si può togliere solo dai bordi della selezione
+    if (slot === slots[0] || slot === slots[slots.length - 1]) {
+      slots.splice(idx, 1);
+    } else {
+      adminState.selectedSlots = [slot];
+    }
+  } else if (slots.length === 0) {
+    slots.push(slot);
+  } else {
+    const slotM = timeToMinutes(slot);
+    const firstM = timeToMinutes(slots[0]);
+    const lastM = timeToMinutes(slots[slots.length - 1]);
+    if (slotM === lastM + 30) {
+      slots.push(slot);
+    } else if (slotM === firstM - 30) {
+      slots.unshift(slot);
+    } else {
+      // non contiguo alla selezione attuale: si riparte da qui
+      adminState.selectedSlots = [slot];
+    }
+  }
+
+  renderAdminSlotGrid();
+  updateAdminSelectionSummary();
+  updateAdminButton();
+}
+
+function updateAdminSelectionSummary() {
+  const slots = adminState.selectedSlots;
+  if (slots.length === 0) {
+    adminSelectionSummary.textContent = "Clicca uno o più orari consecutivi per scegliere durata e inizio.";
+    return;
+  }
+  const startM = timeToMinutes(slots[0]);
+  const endM = startM + slots.length * 30;
+  const durationHours = slots.length * 0.5;
+  const durationLabel = durationHours === 1 ? "1 ora" : `${String(durationHours).replace(".", ",")} ore`;
+  adminSelectionSummary.textContent = `Orario selezionato: ${minutesToTime(startM)} – ${minutesToTime(endM)} (${durationLabel})`;
 }
 
 function prefillAddForm(sport, court, dateStr, time) {
@@ -70,17 +114,10 @@ function prefillAddForm(sport, court, dateStr, time) {
 
   const slotBtn = [...adminSlotGrid.querySelectorAll(".slot-btn")].find((b) => b.dataset.slot === time);
   if (slotBtn && !slotBtn.classList.contains("busy")) {
-    selectAdminTime(time, slotBtn);
+    toggleAdminSlot(time);
   }
 
   clientNameInput.focus();
-}
-
-function selectAdminTime(slot, el) {
-  document.querySelectorAll("#adminSlotGrid .slot-btn").forEach((b) => b.classList.remove("selected"));
-  el.classList.add("selected");
-  adminState.time = slot;
-  updateAdminButton();
 }
 
 function selectAdminSport(sportKey, el) {
@@ -88,9 +125,10 @@ function selectAdminSport(sportKey, el) {
   el.classList.add("active");
   adminState.sport = sportKey;
   adminState.court = null;
-  adminState.time = null;
+  adminState.selectedSlots = [];
   populateAdminCourts(sportKey);
   renderAdminSlotGrid();
+  updateAdminSelectionSummary();
   updateAdminButton();
 }
 
@@ -98,13 +136,14 @@ function selectAdminCourt(court, el) {
   document.querySelectorAll("#adminCourtOptions .court-option").forEach((o) => o.classList.remove("active"));
   el.classList.add("active");
   adminState.court = court;
-  adminState.time = null;
+  adminState.selectedSlots = [];
   renderAdminSlotGrid();
+  updateAdminSelectionSummary();
   updateAdminButton();
 }
 
 function updateAdminButton() {
-  const ready = adminState.sport && adminState.court && adminState.date && adminState.time && adminState.duration
+  const ready = adminState.sport && adminState.court && adminState.date && adminState.selectedSlots.length > 0
     && clientNameInput.value.trim() && clientPhoneInput.value.trim();
   adminConfirmBtn.disabled = !ready;
   adminConfirmationBox.classList.remove("show");
@@ -119,18 +158,17 @@ adminSportOptions.forEach((el) => {
 
 adminDate.addEventListener("change", () => {
   adminState.date = adminDate.value;
-  adminState.time = null;
+  adminState.selectedSlots = [];
   renderAdminSlotGrid();
-  updateAdminButton();
-});
-
-adminDuration.addEventListener("change", () => {
-  adminState.duration = parseFloat(adminDuration.value);
+  updateAdminSelectionSummary();
   updateAdminButton();
 });
 
 adminConfirmBtn.addEventListener("click", () => {
-  const conflict = findConflict(adminState.sport, adminState.court, adminState.date, adminState.time, adminState.duration);
+  const startTime = adminState.selectedSlots[0];
+  const duration = adminState.selectedSlots.length * 0.5;
+
+  const conflict = findConflict(adminState.sport, adminState.court, adminState.date, startTime, duration);
   if (conflict) {
     adminConfirmationBox.textContent = "⚠ Questo slot risulta già occupato, scegli un altro orario.";
     adminConfirmationBox.classList.add("show", "error");
@@ -142,8 +180,8 @@ adminConfirmBtn.addEventListener("click", () => {
     sport: adminState.sport,
     court: adminState.court,
     date: adminState.date,
-    time: adminState.time,
-    duration: adminState.duration,
+    time: startTime,
+    duration: duration,
     source: "desk",
     clientName: clientNameInput.value.trim(),
     clientPhone: clientPhoneInput.value.trim(),
@@ -153,10 +191,11 @@ adminConfirmBtn.addEventListener("click", () => {
   adminConfirmationBox.classList.remove("error");
   adminConfirmationBox.classList.add("show");
 
-  adminState.time = null;
+  adminState.selectedSlots = [];
   clientNameInput.value = "";
   clientPhoneInput.value = "";
   renderAdminSlotGrid();
+  updateAdminSelectionSummary();
   updateAdminButton();
   renderNav();
   renderScheduleTable();

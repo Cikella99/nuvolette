@@ -83,23 +83,14 @@
         </div>
       </div>
 
-      <div class="form-row">
-        <div class="form-field">
-          <label for="adminDate">Data</label>
-          <input type="date" id="adminDate" />
-        </div>
-        <div class="form-field">
-          <label for="adminDuration">Durata</label>
-          <select id="adminDuration">
-            <option value="1">1 ora</option>
-            <option value="1.5">1,5 ore</option>
-            <option value="2">2 ore</option>
-          </select>
-        </div>
+      <div class="form-field" style="max-width: 220px; margin-bottom: 18px;">
+        <label for="adminDate">Data</label>
+        <input type="date" id="adminDate" />
       </div>
 
       <div class="form-step">
-        <label class="step-label">Orario</label>
+        <label class="step-label">Orario e durata</label>
+        <p class="admin-card-sub" style="margin-bottom: 10px;">Clicca uno o più slot consecutivi: più ne selezioni, più lunga sarà la prenotazione (es. due slot = 1 ora).</p>
         <div class="slot-legend">
           <span><i class="dot free"></i> Libero</span>
           <span><i class="dot busy"></i> Occupato</span>
@@ -108,6 +99,7 @@
         <div class="slot-grid" id="adminSlotGrid">
           <p class="slot-hint">Seleziona sport, campo e data</p>
         </div>
+        <div class="admin-selection-summary" id="adminSelectionSummary">Clicca uno o più orari consecutivi per scegliere durata e inizio.</div>
       </div>
 
       <div class="form-row">

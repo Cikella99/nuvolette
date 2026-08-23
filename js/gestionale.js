@@ -104,10 +104,14 @@ function selectAdminCourt(court, el) {
 }
 
 function updateAdminButton() {
-  const ready = adminState.sport && adminState.court && adminState.date && adminState.time && adminState.duration;
+  const ready = adminState.sport && adminState.court && adminState.date && adminState.time && adminState.duration
+    && clientNameInput.value.trim() && clientPhoneInput.value.trim();
   adminConfirmBtn.disabled = !ready;
   adminConfirmationBox.classList.remove("show");
 }
+
+clientNameInput.addEventListener("input", updateAdminButton);
+clientPhoneInput.addEventListener("input", updateAdminButton);
 
 adminSportOptions.forEach((el) => {
   el.addEventListener("click", () => selectAdminSport(el.dataset.sport, el));

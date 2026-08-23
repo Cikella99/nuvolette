@@ -666,6 +666,10 @@ section {
   gap: 16px;
 }
 
+.form-row > .form-field {
+  min-width: 0;
+}
+
 .form-field label {
   display: block;
   font-size: 0.8rem;
@@ -1070,6 +1074,16 @@ section {
   margin-bottom: 18px;
 }
 
+.schedule-date-row .form-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.schedule-date-row input[type="date"] {
+  width: 100%;
+  min-width: 0;
+}
+
 .day-nav-btn {
   width: 38px;
   height: 38px;
@@ -1280,30 +1294,25 @@ section {
   outline-offset: -2px;
 }
 
-/* Bordo nero che raggruppa visivamente le celle di una stessa prenotazione */
+/* Bordo nero che raggruppa visivamente le celle di una stessa prenotazione.
+   Usiamo box-shadow (non border) perché con border-collapse:collapse il
+   browser decide in autonomia quale bordo "vince" tra celle adiacenti,
+   risultato incoerente tra viewport/browser diversi. box-shadow è indipendente
+   dal collapse e si vede sempre uguale. */
 .schedule-cell.busy.group-solo {
-  border: 2px solid #1a1a1a;
+  box-shadow: inset 0 0 0 2px #1a1a1a;
 }
 
 .schedule-cell.busy.group-start {
-  border-top: 2px solid #1a1a1a;
-  border-bottom: 2px solid #1a1a1a;
-  border-left: 2px solid #1a1a1a;
-  border-right-color: var(--color-orange);
+  box-shadow: inset 2px 0 0 #1a1a1a, inset 0 2px 0 #1a1a1a, inset 0 -2px 0 #1a1a1a;
 }
 
 .schedule-cell.busy.group-middle {
-  border-top: 2px solid #1a1a1a;
-  border-bottom: 2px solid #1a1a1a;
-  border-left-color: var(--color-orange);
-  border-right-color: var(--color-orange);
+  box-shadow: inset 0 2px 0 #1a1a1a, inset 0 -2px 0 #1a1a1a;
 }
 
 .schedule-cell.busy.group-end {
-  border-top: 2px solid #1a1a1a;
-  border-bottom: 2px solid #1a1a1a;
-  border-right: 2px solid #1a1a1a;
-  border-left-color: var(--color-orange);
+  box-shadow: inset -2px 0 0 #1a1a1a, inset 0 2px 0 #1a1a1a, inset 0 -2px 0 #1a1a1a;
 }
 
 .schedule-detail {
@@ -1416,6 +1425,17 @@ section {
 
   .hours-grid {
     grid-template-columns: 1fr;
+  }
+
+  .nav-brand {
+    font-size: 0.85rem;
+    gap: 8px;
+  }
+
+  .nav-brand-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 0.85rem;
   }
 
   .nav-links {

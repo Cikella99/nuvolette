@@ -26,7 +26,6 @@ const sumTotal = document.getElementById("sumTotal");
 
 const today = getTodayLocal();
 dateInput.min = today;
-renderPricesIntoPage();
 
 function populateCourts(sportKey) {
   const sport = SPORTS[sportKey];

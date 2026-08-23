@@ -842,10 +842,6 @@ section {
   line-height: 1.5;
 }
 
-.price-table {
-  margin-top: 40px;
-}
-
 .price-table table {
   width: 100%;
   border-collapse: collapse;
@@ -1369,6 +1365,7 @@ section {
 }
 
 .schedule-newbooking-summary {
+  margin-top: 16px;
   padding: 10px 14px;
   border-radius: 8px;
   background: var(--color-green-light);

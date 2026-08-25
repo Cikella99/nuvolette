@@ -56,11 +56,15 @@ function renderSlotGrid() {
   slotGrid.innerHTML = "";
   slots.forEach((slot) => {
     const occupied = isSlotOccupied(state.sport, state.court, state.date, slot);
+    const closed = !occupied && isSlotClosed(state.sport, state.court, state.date, slot);
     const btn = document.createElement("div");
-    btn.className = "slot-btn" + (occupied ? " busy" : "") + (state.selectedSlots.includes(slot) ? " selected" : "");
+    btn.className = "slot-btn"
+      + (occupied ? " busy" : "")
+      + (closed ? " closed" : "")
+      + (state.selectedSlots.includes(slot) ? " selected" : "");
     btn.textContent = slot;
     btn.dataset.slot = slot;
-    if (!occupied) {
+    if (!occupied && !closed) {
       btn.addEventListener("click", () => toggleSlot(slot));
     }
     slotGrid.appendChild(btn);
@@ -205,8 +209,11 @@ confirmBtn.addEventListener("click", () => {
   const duration = state.selectedSlots.length * 0.5;
 
   const conflict = findConflict(state.sport, state.court, state.date, startTime, duration);
-  if (conflict) {
-    confirmationBox.textContent = "⚠ Questo orario è appena stato occupato da un'altra prenotazione. Scegli un altro slot.";
+  const closureConflict = findClosureConflict(state.sport, state.court, state.date, startTime, duration);
+  if (conflict || closureConflict) {
+    confirmationBox.textContent = closureConflict
+      ? "⚠ Questo campo risulta chiuso in questo orario. Scegli un altro slot."
+      : "⚠ Questo orario è appena stato occupato da un'altra prenotazione. Scegli un altro slot.";
     confirmationBox.classList.add("show", "error");
     state.selectedSlots = [];
     renderSlotGrid();

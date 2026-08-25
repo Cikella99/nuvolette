@@ -315,3 +315,60 @@ function findBookingAtSlot(sport, court, date, slotTime) {
 function isSlotOccupied(sport, court, date, slotTime) {
   return !!findBookingAtSlot(sport, court, date, slotTime);
 }
+
+/* Chiusura di un singolo campo (manutenzione, evento...), diversa dalla
+   chiusura dell'intero circolo gestita da getHoursForDate(). */
+const COURT_CLOSURES_KEY = "nuvolette_court_closures";
+
+function getCourtClosures() {
+  const raw = localStorage.getItem(COURT_CLOSURES_KEY);
+  if (!raw) return [];
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return [];
+  }
+}
+
+function saveCourtClosures(list) {
+  localStorage.setItem(COURT_CLOSURES_KEY, JSON.stringify(list));
+}
+
+function addCourtClosure(closure) {
+  const list = getCourtClosures();
+  const entry = { id: `cl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, ...closure };
+  list.push(entry);
+  saveCourtClosures(list);
+  return entry;
+}
+
+function removeCourtClosure(id) {
+  saveCourtClosures(getCourtClosures().filter((c) => c.id !== id));
+}
+
+function findClosureAtSlot(sport, court, date, slotTime) {
+  const slotM = timeToMinutes(slotTime);
+  return getCourtClosures().find((c) => {
+    if (c.sport !== sport || c.court !== court || c.date !== date) return false;
+    if (c.allDay) return true;
+    const cStart = timeToMinutes(c.startTime);
+    const cEnd = timeToMinutes(c.endTime);
+    return slotM >= cStart && slotM < cEnd;
+  });
+}
+
+function isSlotClosed(sport, court, date, slotTime) {
+  return !!findClosureAtSlot(sport, court, date, slotTime);
+}
+
+function findClosureConflict(sport, court, date, time, duration) {
+  const reqStart = timeToMinutes(time);
+  const reqEnd = reqStart + duration * 60;
+  return getCourtClosures().find((c) => {
+    if (c.sport !== sport || c.court !== court || c.date !== date) return false;
+    if (c.allDay) return true;
+    const cStart = timeToMinutes(c.startTime);
+    const cEnd = timeToMinutes(c.endTime);
+    return reqStart < cEnd && cStart < reqEnd;
+  });
+}

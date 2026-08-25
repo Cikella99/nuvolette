@@ -128,6 +128,126 @@ saveAdhocBtn.addEventListener("click", () => {
 
 loadAdhocFormFor(adhocDate.value);
 
+/* --- Chiusura campi --- */
+const closureSportOptions = document.querySelectorAll("#closureSportOptions .sport-option");
+const closureCourtOptionsEl = document.getElementById("closureCourtOptions");
+const closureDate = document.getElementById("closureDate");
+const closureAllDay = document.getElementById("closureAllDay");
+const closureTimesRow = document.getElementById("closureTimesRow");
+const closureStart = document.getElementById("closureStart");
+const closureEnd = document.getElementById("closureEnd");
+const closureReason = document.getElementById("closureReason");
+const saveClosureBtn = document.getElementById("saveClosureBtn");
+const closureConfirmationBox = document.getElementById("closureConfirmationBox");
+const closureList = document.getElementById("closureList");
+
+const closureState = { sport: null, court: null };
+
+closureDate.value = today;
+closureDate.min = today;
+closureStart.value = "08:00";
+closureEnd.value = "23:00";
+
+function populateClosureCourts(sportKey) {
+  const sport = SPORTS[sportKey];
+  closureCourtOptionsEl.innerHTML = "";
+  sport.courts.forEach((court) => {
+    const div = document.createElement("div");
+    div.className = "court-option";
+    div.dataset.court = court;
+    div.textContent = court;
+    div.addEventListener("click", () => selectClosureCourt(court, div));
+    closureCourtOptionsEl.appendChild(div);
+  });
+}
+
+function selectClosureSport(sportKey, el) {
+  closureSportOptions.forEach((o) => o.classList.remove("active"));
+  el.classList.add("active");
+  closureState.sport = sportKey;
+  closureState.court = null;
+  populateClosureCourts(sportKey);
+  updateClosureButton();
+}
+
+function selectClosureCourt(court, el) {
+  closureCourtOptionsEl.querySelectorAll(".court-option").forEach((o) => o.classList.remove("active"));
+  el.classList.add("active");
+  closureState.court = court;
+  updateClosureButton();
+}
+
+function updateClosureButton() {
+  saveClosureBtn.disabled = !(closureState.sport && closureState.court && closureDate.value);
+}
+
+closureSportOptions.forEach((el) => {
+  el.addEventListener("click", () => selectClosureSport(el.dataset.sport, el));
+});
+
+closureDate.addEventListener("change", updateClosureButton);
+
+closureAllDay.addEventListener("change", () => {
+  closureTimesRow.style.display = closureAllDay.checked ? "none" : "grid";
+});
+
+function formatClosureDesc(c) {
+  return c.allDay ? "Tutto il giorno" : `${c.startTime} – ${c.endTime}`;
+}
+
+function renderClosureList() {
+  const closures = [...getCourtClosures()].sort((a, b) => (a.date + a.court).localeCompare(b.date + b.court));
+  closureList.innerHTML = "";
+
+  if (closures.length === 0) {
+    closureList.innerHTML = '<p class="slot-hint">Nessuna chiusura campo impostata al momento.</p>';
+    return;
+  }
+
+  closures.forEach((c) => {
+    const sportInfo = SPORTS[c.sport];
+    const row = document.createElement("div");
+    row.className = "adhoc-item";
+    row.innerHTML = `
+      <div>
+        <strong>${sportInfo.emoji} ${sportInfo.label} – ${c.court} · ${formatDateShort(c.date)}</strong>
+        <span>${formatClosureDesc(c)}${c.reason ? " · " + c.reason : ""}</span>
+      </div>
+      <button class="btn-cancel" data-id="${c.id}">Rimuovi</button>
+    `;
+    closureList.appendChild(row);
+  });
+
+  closureList.querySelectorAll(".btn-cancel").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      removeCourtClosure(btn.dataset.id);
+      renderClosureList();
+      clearScheduleSelection();
+      renderScheduleTable();
+    });
+  });
+}
+
+saveClosureBtn.addEventListener("click", () => {
+  addCourtClosure({
+    sport: closureState.sport,
+    court: closureState.court,
+    date: closureDate.value,
+    allDay: closureAllDay.checked,
+    startTime: closureAllDay.checked ? null : closureStart.value,
+    endTime: closureAllDay.checked ? null : closureEnd.value,
+    reason: closureReason.value.trim(),
+  });
+  closureConfirmationBox.classList.add("show");
+  setTimeout(() => closureConfirmationBox.classList.remove("show"), 2500);
+  closureReason.value = "";
+  renderClosureList();
+  clearScheduleSelection();
+  renderScheduleTable();
+});
+
+renderClosureList();
+
 /* --- Prezzi --- */
 const pricesEditor = document.getElementById("pricesEditor");
 const savePricesBtn = document.getElementById("savePricesBtn");
@@ -162,6 +282,102 @@ savePricesBtn.addEventListener("click", () => {
 
 renderPricesEditor();
 
+/* --- Report --- */
+const reportFrom = document.getElementById("reportFrom");
+const reportTo = document.getElementById("reportTo");
+const reportSport = document.getElementById("reportSport");
+const reportResults = document.getElementById("reportResults");
+
+function formatHours(h) {
+  return `${String(h).replace(/\.0$/, "").replace(".", ",")} h`;
+}
+
+function formatEuro(v) {
+  return `€${v.toFixed(2).replace(/\.00$/, "")}`;
+}
+
+function computeReport() {
+  const from = reportFrom.value;
+  const to = reportTo.value;
+
+  if (!from || !to) {
+    reportResults.innerHTML = '<p class="slot-hint">Seleziona un intervallo di date per generare il report.</p>';
+    return;
+  }
+  if (from > to) {
+    reportResults.innerHTML = '<p class="slot-hint">La data di inizio deve essere precedente (o uguale) a quella di fine.</p>';
+    return;
+  }
+
+  const sportFilter = reportSport.value;
+  const inRange = (b) => b.date >= from && b.date <= to && (sportFilter === "all" || b.sport === sportFilter);
+
+  const bookings = getBookings().filter(inRange);
+  const activeIds = new Set(getBookings().map((b) => b.id));
+  const cancelledCount = getHistory().filter((b) => inRange(b) && !activeIds.has(b.id)).length;
+
+  const prices = getPrices();
+  const totalBookings = bookings.length;
+  const onlineCount = bookings.filter((b) => b.source === "online").length;
+  const deskCount = totalBookings - onlineCount;
+  const totalHours = bookings.reduce((sum, b) => sum + b.duration, 0);
+  const revenue = bookings.reduce((sum, b) => sum + b.duration * prices[b.sport], 0);
+
+  const bySport = {};
+  Object.keys(SPORTS).forEach((key) => {
+    const subset = bookings.filter((b) => b.sport === key);
+    bySport[key] = {
+      count: subset.length,
+      hours: subset.reduce((s, b) => s + b.duration, 0),
+      revenue: subset.reduce((s, b) => s + b.duration * prices[key], 0),
+    };
+  });
+
+  const courtCounts = {};
+  bookings.forEach((b) => {
+    const key = `${SPORTS[b.sport].emoji} ${SPORTS[b.sport].label} – ${b.court}`;
+    courtCounts[key] = (courtCounts[key] || 0) + 1;
+  });
+  const topCourtEntry = Object.entries(courtCounts).sort((a, b) => b[1] - a[1])[0];
+  const topCourt = topCourtEntry ? `${topCourtEntry[0]} (${topCourtEntry[1]} prenotazioni)` : "—";
+
+  reportResults.innerHTML = `
+    <div class="report-stats">
+      <div class="stat-tile"><strong>${totalBookings}</strong><span>Prenotazioni totali</span></div>
+      <div class="stat-tile"><strong>${onlineCount} / ${deskCount}</strong><span>Online / Desk</span></div>
+      <div class="stat-tile"><strong>${formatHours(totalHours)}</strong><span>Ore prenotate</span></div>
+      <div class="stat-tile"><strong>${formatEuro(revenue)}</strong><span>Incasso stimato</span></div>
+    </div>
+
+    <div class="report-note">L'incasso è calcolato sui prezzi attuali: se li hai cambiati durante il periodo scelto, il valore è indicativo.</div>
+
+    <div class="table-wrap" style="margin-top: 20px;">
+      <table class="price-table-inner">
+        <thead><tr><th>Sport</th><th>Prenotazioni</th><th>Ore</th><th>Incasso stimato</th></tr></thead>
+        <tbody>
+          ${Object.keys(SPORTS).map((key) => `
+            <tr>
+              <td>${SPORTS[key].emoji} ${SPORTS[key].label}</td>
+              <td>${bySport[key].count}</td>
+              <td>${formatHours(bySport[key].hours)}</td>
+              <td>${formatEuro(bySport[key].revenue)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="report-extra">
+      <div><strong>Campo più prenotato:</strong> ${topCourt}</div>
+      <div><strong>Prenotazioni disdette nel periodo:</strong> ${cancelledCount}</div>
+    </div>
+  `;
+}
+
+reportFrom.addEventListener("change", computeReport);
+reportTo.addEventListener("change", computeReport);
+reportSport.addEventListener("change", computeReport);
+
 function formatDateShort(dateStr) {
   const d = new Date(dateStr + "T00:00:00");
   return d.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -177,6 +393,7 @@ const NAV_ITEMS = [
   { key: "clients", icon: "🧾", label: "Storico clienti", badge: () => getClientStats().length },
   { key: "hours", icon: "🕒", label: "Orari di apertura", badge: null },
   { key: "prices", icon: "💶", label: "Prezzi", badge: null },
+  { key: "report", icon: "📊", label: "Report", badge: null },
 ];
 
 function renderNav() {
@@ -272,6 +489,8 @@ function renderScheduleTable() {
         else if (isEnd) groupClass = "group-end";
         const isSelected = booking.id === selectedBookingId ? " selected" : "";
         body += `<td class="schedule-cell busy ${groupClass}${isSelected}" data-id="${booking.id}" data-sport="${sport}" data-court="${court}" data-slot="${slot}"></td>`;
+      } else if (isSlotClosed(sport, court, dateStr, slot)) {
+        body += `<td class="schedule-cell closed" data-sport="${sport}" data-court="${court}" data-slot="${slot}"></td>`;
       } else {
         const isPending = scheduleSelection.sport === sport && scheduleSelection.court === court && scheduleSelection.selectedSlots.includes(slot);
         body += `<td class="schedule-cell free${isPending ? " pending" : ""}" data-sport="${sport}" data-court="${court}" data-slot="${slot}"></td>`;
@@ -298,6 +517,42 @@ function renderScheduleTable() {
       const { sport, court, slot } = cell.dataset;
       toggleScheduleSelection(sport, court, slot);
     });
+  });
+
+  scheduleTable.querySelectorAll(".schedule-cell.closed").forEach((cell) => {
+    cell.addEventListener("click", () => {
+      selectedBookingId = null;
+      clearScheduleSelection();
+      const { sport, court, slot } = cell.dataset;
+      const closure = findClosureAtSlot(sport, court, dateStr, slot);
+      showClosureDetail(closure);
+    });
+  });
+}
+
+function showClosureDetail(closure) {
+  if (!closure) {
+    resetScheduleDetailPlaceholder();
+    return;
+  }
+  const sportInfo = SPORTS[closure.sport];
+  const desc = closure.allDay ? "Chiuso tutto il giorno" : `Chiuso dalle ${closure.startTime} alle ${closure.endTime}`;
+
+  scheduleDetail.innerHTML = `
+    <div class="schedule-detail-row">
+      <div>
+        <strong>🚧 ${sportInfo.emoji} ${sportInfo.label} – ${closure.court}</strong>
+        · ${desc}${closure.reason ? " · " + closure.reason : ""}
+      </div>
+      <button class="btn-cancel" id="removeClosureBtn">Riapri campo</button>
+    </div>
+  `;
+
+  document.getElementById("removeClosureBtn").addEventListener("click", () => {
+    removeCourtClosure(closure.id);
+    renderClosureList();
+    resetScheduleDetailPlaceholder();
+    renderScheduleTable();
   });
 }
 
@@ -391,9 +646,12 @@ function renderNewBookingPanel() {
     const dur = scheduleSelection.selectedSlots.length * 0.5;
 
     const conflict = findConflict(scheduleSelection.sport, scheduleSelection.court, scheduleDate.value, startTime, dur);
-    if (conflict) {
+    const closureConflict = findClosureConflict(scheduleSelection.sport, scheduleSelection.court, scheduleDate.value, startTime, dur);
+    if (conflict || closureConflict) {
       const errorBox = document.getElementById("newBookingErrorBox");
-      errorBox.textContent = "⚠ Questo slot è appena stato occupato, scegli un altro orario.";
+      errorBox.textContent = closureConflict
+        ? "⚠ Questo campo risulta chiuso in questo orario."
+        : "⚠ Questo slot è appena stato occupato, scegli un altro orario.";
       errorBox.classList.add("show", "error");
       clearScheduleSelection();
       renderScheduleTable();
@@ -512,9 +770,12 @@ function showEditForm(bookingId) {
     const newPhone = document.getElementById("editPhone").value.trim();
 
     const conflict = findConflict(booking.sport, booking.court, booking.date, newTime, newDuration, booking.id);
-    if (conflict) {
+    const closureConflict = findClosureConflict(booking.sport, booking.court, booking.date, newTime, newDuration);
+    if (conflict || closureConflict) {
       const errorBox = document.getElementById("editErrorBox");
-      errorBox.textContent = "⚠ Questo orario si sovrappone a un'altra prenotazione.";
+      errorBox.textContent = closureConflict
+        ? "⚠ Questo campo risulta chiuso in questo orario."
+        : "⚠ Questo orario si sovrappone a un'altra prenotazione.";
       errorBox.classList.add("show", "error");
       return;
     }

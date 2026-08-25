@@ -899,6 +899,9 @@ section {
 .dot.free { background: var(--color-white); border: 1.5px solid var(--color-border); }
 .dot.busy { background: var(--color-border); }
 .dot.selected { background: var(--color-green); }
+.dot.closed {
+  background: repeating-linear-gradient(45deg, var(--color-bg-alt), var(--color-bg-alt) 2px, var(--color-text-muted) 2px, var(--color-text-muted) 4px);
+}
 
 .slot-grid {
   display: grid;
@@ -944,6 +947,13 @@ section {
   text-decoration: line-through;
 }
 
+.slot-btn.closed {
+  background: repeating-linear-gradient(45deg, var(--color-bg-alt), var(--color-bg-alt) 4px, var(--color-border) 4px, var(--color-border) 8px);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
 .confirmation-box.error {
   background: #fbe4de;
   border-color: #c94f34;
@@ -963,6 +973,73 @@ section {
 /* Admin page */
 .admin-hero { background: var(--color-orange-light); }
 .admin-hero h1 { color: var(--color-orange-dark); }
+
+.login-screen {
+  min-height: calc(100vh - 66px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--color-bg);
+}
+
+.login-card {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 40px 32px;
+  max-width: 360px;
+  width: 100%;
+  text-align: center;
+}
+
+.login-card h2 {
+  margin: 0 0 8px;
+  color: var(--color-green-dark);
+  font-size: 1.3rem;
+}
+
+.login-card p {
+  margin: 0 0 20px;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.login-card input[type="password"] {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1.5px solid var(--color-border);
+  font-family: inherit;
+  font-size: 0.95rem;
+  margin-bottom: 14px;
+  box-sizing: border-box;
+}
+
+.login-card input[type="password"]:focus {
+  outline: none;
+  border-color: var(--color-green);
+}
+
+.login-error {
+  color: #c94f34;
+  font-size: 0.85rem;
+  margin: 14px 0 0;
+}
+
+.login-hint {
+  margin: 18px 0 0 !important;
+  font-size: 0.76rem !important;
+  opacity: 0.7;
+}
+
+.login-hint code {
+  background: var(--color-bg-alt);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.76rem;
+}
 
 .admin-disclaimer {
   background: var(--color-bg-alt);
@@ -1103,6 +1180,53 @@ section {
 .workspace-view .form-row,
 .workspace-view .form-step {
   margin-bottom: 18px;
+}
+
+.report-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.report-stats .stat-tile {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.report-stats .stat-tile strong {
+  display: block;
+  font-size: 1.6rem;
+  color: var(--color-green-dark);
+}
+
+.report-stats .stat-tile span {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.report-note {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  margin-top: 12px;
+  font-style: italic;
+}
+
+.report-extra {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--color-text);
+}
+
+.report-extra strong {
+  color: var(--color-green-dark);
 }
 
 .hours-editor {
@@ -1349,6 +1473,11 @@ section {
   box-shadow: inset 0 0 0 2px var(--color-green);
 }
 
+.schedule-cell.closed {
+  background: repeating-linear-gradient(45deg, var(--color-bg-alt), var(--color-bg-alt) 4px, var(--color-border) 4px, var(--color-border) 8px);
+  cursor: pointer;
+}
+
 .schedule-detail {
   margin-top: 16px;
   padding: 14px 16px;
@@ -1526,6 +1655,10 @@ section {
   }
 
   .admin-nav {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .report-stats {
     grid-template-columns: repeat(2, 1fr);
   }
 

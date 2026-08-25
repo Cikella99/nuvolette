@@ -883,7 +883,8 @@ section {
 /* Slot grid (booking + admin) */
 .slot-legend {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   margin-bottom: 12px;
   font-size: 0.8rem;
   color: var(--color-text-muted);
@@ -1609,6 +1610,10 @@ section {
   .nav-brand {
     font-size: 0.85rem;
     gap: 8px;
+  }
+
+  .slot-legend span {
+    flex: 0 0 calc(50% - 8px);
   }
 
   .nav-brand-mark {

@@ -805,12 +805,21 @@ scheduleDate.addEventListener("change", () => {
 /* --- Storico clienti --- */
 const clientsTableBody = document.getElementById("clientsTableBody");
 const noClientsMsg = document.getElementById("noClientsMsg");
+const clientsSearch = document.getElementById("clientsSearch");
 
 function renderClientsTable() {
-  const clients = getClientStats();
+  const query = clientsSearch.value.trim().toLowerCase();
+  const allClients = getClientStats();
+  const clients = query
+    ? allClients.filter((c) => c.name.toLowerCase().includes(query) || c.phone.toLowerCase().includes(query))
+    : allClients;
+
   clientsTableBody.innerHTML = "";
 
   if (clients.length === 0) {
+    noClientsMsg.textContent = query
+      ? "Nessun cliente trovato per questa ricerca."
+      : "Nessun cliente registrato al momento.";
     noClientsMsg.style.display = "block";
     return;
   }
@@ -827,6 +836,8 @@ function renderClientsTable() {
     clientsTableBody.appendChild(tr);
   });
 }
+
+clientsSearch.addEventListener("input", renderClientsTable);
 
 renderHoursEditor();
 renderAdhocList();

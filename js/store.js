@@ -88,6 +88,8 @@ function getAllCourts() {
   return list;
 }
 
+/* Genera molte prenotazioni fittizie sulle prossime due settimane, senza mai
+   sovrapporre due prenotazioni sullo stesso campo nello stesso orario. */
 function seedDemoBookings() {
   const today = new Date();
   const inDays = (n) => {
@@ -96,20 +98,81 @@ function seedDemoBookings() {
     return dateToLocalISO(d);
   };
   const now = new Date().toISOString();
-  return [
-    { id: "seed-1", sport: "tennis", court: "Campo 1", date: inDays(0), time: "09:00", duration: 1, source: "online", clientName: "Elena Ferri", clientPhone: "347 1122334", createdAt: now },
-    { id: "seed-2", sport: "padel", court: "Campo 2", date: inDays(0), time: "17:00", duration: 1.5, source: "desk", clientName: "Luca Bianchi", clientPhone: "339 5566778", createdAt: now },
-    { id: "seed-3", sport: "tennis", court: "Campo 2", date: inDays(1), time: "18:00", duration: 1.5, source: "desk", clientName: "Marco Rossi", clientPhone: "333 1234567", createdAt: now },
-    { id: "seed-4", sport: "padel", court: "Campo 1", date: inDays(1), time: "19:00", duration: 1, source: "online", clientName: "Sara Conti", clientPhone: "328 4455667", createdAt: now },
-    { id: "seed-5", sport: "calcetto", court: "Campo 1", date: inDays(2), time: "21:00", duration: 1, source: "desk", clientName: "Circolo Amici", clientPhone: "06 1234567", createdAt: now },
-    { id: "seed-6", sport: "tennis", court: "Campo 3", date: inDays(2), time: "10:00", duration: 1, source: "online", clientName: "Giulia Neri", clientPhone: "347 9988776", createdAt: now },
-    { id: "seed-7", sport: "padel", court: "Campo 2", date: inDays(3), time: "20:00", duration: 1, source: "desk", clientName: "Andrea Villa", clientPhone: "320 1122334", createdAt: now },
-    { id: "seed-8", sport: "calcetto", court: "Campo 2", date: inDays(3), time: "19:00", duration: 2, source: "online", clientName: "Team Sportivo", clientPhone: "339 7766554", createdAt: now },
-    { id: "seed-9", sport: "tennis", court: "Campo 4", date: inDays(4), time: "08:30", duration: 1, source: "desk", clientName: "Paolo Serra", clientPhone: "333 2233445", createdAt: now },
-    { id: "seed-10", sport: "tennis", court: "Campo 1", date: inDays(5), time: "16:00", duration: 1.5, source: "online", clientName: "Elena Ferri", clientPhone: "347 1122334", createdAt: now },
-    { id: "seed-11", sport: "padel", court: "Campo 1", date: inDays(5), time: "11:00", duration: 1, source: "desk", clientName: "Chiara Longo", clientPhone: "348 5566112", createdAt: now },
-    { id: "seed-12", sport: "calcetto", court: "Campo 1", date: inDays(6), time: "18:00", duration: 1, source: "online", clientName: "Marco Rossi", clientPhone: "333 1234567", createdAt: now },
+  const courts = getAllCourts();
+
+  const clients = [
+    { name: "Elena Ferri", phone: "347 1122334" },
+    { name: "Marco Rossi", phone: "333 1234567" },
+    { name: "Luca Bianchi", phone: "339 5566778" },
+    { name: "Sara Conti", phone: "328 4455667" },
+    { name: "Circolo Amici", phone: "06 1234567" },
+    { name: "Giulia Neri", phone: "347 9988776" },
+    { name: "Andrea Villa", phone: "320 1122334" },
+    { name: "Team Sportivo", phone: "339 7766554" },
+    { name: "Paolo Serra", phone: "333 2233445" },
+    { name: "Chiara Longo", phone: "348 5566112" },
+    { name: "Davide Moretti", phone: "334 8899001" },
+    { name: "Francesca Greco", phone: "345 6677889" },
+    { name: "Simone Rizzo", phone: "329 1231234" },
+    { name: "Alessia Bruno", phone: "331 4567890" },
+    { name: "Matteo Colombo", phone: "347 0011223" },
   ];
+
+  const timeSlots = [
+    "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00",
+    "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30",
+    "18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30",
+  ];
+
+  const bookings = [];
+  const occupied = {}; // "data|sport|campo" -> [[inizioMin, fineMin], ...]
+  let seedIdx = 0;
+
+  function tryAdd(dayOffset, sport, court, time, durationHours, source, client) {
+    const date = inDays(dayOffset);
+    const key = `${date}|${sport}|${court}`;
+    const start = timeToMinutes(time);
+    const end = start + durationHours * 60;
+    const list = occupied[key] || [];
+    const clash = list.some(([s, e]) => start < e && s < end);
+    if (clash) return false;
+
+    list.push([start, end]);
+    occupied[key] = list;
+    seedIdx++;
+    bookings.push({
+      id: `seed-${seedIdx}`,
+      sport,
+      court,
+      date,
+      time,
+      duration: durationHours,
+      source,
+      clientName: client.name,
+      clientPhone: client.phone,
+      createdAt: now,
+    });
+    return true;
+  }
+
+  for (let day = 0; day < 14; day++) {
+    const bookingsToday = 3 + (day % 3); // 3, 4 o 5 prenotazioni al giorno
+    for (let i = 0; i < bookingsToday; i++) {
+      const court = courts[(day + i * 3) % courts.length];
+      const time = timeSlots[(day * 5 + i * 7) % timeSlots.length];
+      const duration = i % 4 === 0 ? 1.5 : 1;
+      const source = i % 2 === 0 ? "online" : "desk";
+      const client = clients[(day + i) % clients.length];
+
+      const added = tryAdd(day, court.sport, court.court, time, duration, source, client);
+      if (!added) {
+        const altTime = timeSlots[(day * 5 + i * 7 + 4) % timeSlots.length];
+        tryAdd(day, court.sport, court.court, altTime, duration, source, client);
+      }
+    }
+  }
+
+  return bookings;
 }
 
 function getHours() {

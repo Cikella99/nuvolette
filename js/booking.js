@@ -194,7 +194,7 @@ function buildWhatsappMessage(booking) {
   const cancelUrl = new URL(`cancella.html?id=${booking.id}`, window.location.href).href;
 
   return `✅ *Prenotazione confermata*
-Circolo Tennis della Stampa di Roma
+Il Tuo Circolo
 
 ${sportInfo.emoji} ${sportInfo.label} – ${booking.court}
 📅 ${formatDate(booking.date)}, ore ${booking.time} (${durationLabel})
